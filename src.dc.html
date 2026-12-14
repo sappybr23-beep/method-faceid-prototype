@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Метод — вход по биометрии</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+a{color:#8567d7}a:hover{color:#5f43b8}
+</style>
+</helmet>
+<div style="width: 1280px; height: 940px; box-sizing: border-box; display: flex; background: #e9e9ee; font-family: Onest, system-ui, sans-serif; color: #30313d">
+
+<aside style="width: 330px; flex-shrink: 0; box-sizing: border-box; padding: 32px 28px; background: #ffffff; display: flex; flex-direction: column; gap: 22px; border-right: 1px solid #dcdce3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 700">Вход по биометрии</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #5d6575">Кликабельный прототип кошелька «Метод». ПИН-код для входа — 0000. При создании подходит любой.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5d6575">Платформа</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ platforms }}" as="item" hint-placeholder-count="4">
+<button onClick="{{ item.pick }}" style="{{ item.style }}">{{ item.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5d6575">Сценарий</div>
+<button onClick="{{ startOnb }}" style="height: 44px; border-radius: 12px; border: 1px solid #dcdce3; background: #f6f6f9; color: #30313d; font-size: 14px; font-weight: 500; text-align: left; padding: 0 14px">1. Первый вход: ПИН и предложение</button>
+<button onClick="{{ startLock }}" style="height: 44px; border-radius: 12px; border: 1px solid #dcdce3; background: #f6f6f9; color: #30313d; font-size: 14px; font-weight: 500; text-align: left; padding: 0 14px">2. Повторный вход в кошелёк</button>
+<button onClick="{{ startProfile }}" style="height: 44px; border-radius: 12px; border: 1px solid #dcdce3; background: #f6f6f9; color: #30313d; font-size: 14px; font-weight: 500; text-align: left; padding: 0 14px">3. Управление в профиле</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5d6575">Предложение включить</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ variants }}" as="item" hint-placeholder-count="2">
+<button onClick="{{ item.pick }}" style="{{ item.style }}">{{ item.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5d6575">Результат проверки</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ outcomes }}" as="item" hint-placeholder-count="3">
+<button onClick="{{ item.pick }}" style="{{ item.style }}">{{ item.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<button onClick="{{ toggleBio }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid #dcdce3; background: #ffffff; color: #30313d; font-size: 14px; text-align: left">
+<span>Есть биометрия на устройстве</span>
+<span style="{{ bioTrack }}"><span style="{{ bioKnob }}"></span></span>
+</button>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: #f3effe">
+<div style="font-size: 12px; color: #5d6575">Сейчас на экране</div>
+<div style="font-size: 15px; font-weight: 600; color: #30313d">{{ screenLabel }}</div>
+<div style="font-size: 12px; color: #5d6575">Биометрия в кошельке: {{ enabledLabel }}</div>
+</div>
+</aside>
+
+<main style="flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0">
+<div style="{{ deviceStyle }}">
+
+<sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; background: #f2f2f7">
+<div style="height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #e4e4ea; border-bottom: 1px solid #d3d3db">
+<span style="width: 11px; height: 11px; border-radius: 50%; background: #ff5f57"></span>
+<span style="width: 11px; height: 11px; border-radius: 50%; background: #febc2e"></span>
+<span style="width: 11px; height: 11px; border-radius: 50%; background: #28c840"></span>
+<span style="margin-left: 16px; flex: 1; max-width: 360px; height: 24px; border-radius: 7px; background: #ffffff; font-size: 12px; line-height: 24px; text-align: center; color: #5d6575">pay.com</span>
+</div>
+<div style="flex: 1; display: flex; gap: 20px; padding: 24px 28px; min-height: 0">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="font-size: 22px; font-weight: 700; color: #30313d">кошелёк <span style="color: #8567d7">method</span></div>
+<button onClick="{{ openProfile }}" aria-label="Профиль" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #e3dafd; color: #5f43b8; font-weight: 600; font-size: 14px">ИИ</button>
+</div>
+<div style="border-radius: 20px; padding: 22px; background: linear-gradient(135deg, #4b3cf0, #9a77fb); color: #ffffff; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 14px; opacity: .85">В кошельке</div>
+<div style="font-size: 40px; font-weight: 600">15 750 ₽</div>
+<div style="font-size: 13px; opacity: .85">• 0909 · +145 ₽ кэшбэка</div>
+</div>
+<div style="border-radius: 20px; padding: 18px 22px; background: #ffffff; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 18px; font-weight: 600">История операций</div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>Пополнение по СБП</span><span style="color: #2e8f49">+100 ₽</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>Возврат</span><span style="color: #2e8f49">+100 ₽</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>Покупка</span><span>200 ₽</span></div>
+</div>
+</div>
+</div>
+<sc-if value="{{ showPanel }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 40px 0 0 0; background: rgba(30, 30, 45, .35)"></div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ showPhoneMain }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; background: #f2f2f7">
+<div style="padding: 62px 20px 26px; background: linear-gradient(160deg, #3d33ea, #8f6af8); color: #ffffff; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="font-size: 22px; font-weight: 700">кошелёк <span style="color: #d7c9ff">method</span></div>
+<button onClick="{{ openProfile }}" aria-label="Профиль" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.22); color: #ffffff; font-weight: 600; font-size: 14px">ИИ</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 14px; opacity: .85">В кошельке</div>
+<div style="font-size: 44px; font-weight: 600; line-height: 52px">15 750 ₽</div>
+<div style="font-size: 13px; opacity: .85">• 0909</div>
+</div>
+<div style="display: flex; justify-content: space-around">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px"><span style="width: 44px; height: 44px; border-radius: 50%; background: #ffffff; color: #30313d; display: flex; align-items: center; justify-content: center; font-size: 22px">+</span>Пополнить</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px"><span style="width: 44px; height: 44px; border-radius: 50%; background: #ffffff; color: #30313d; display: flex; align-items: center; justify-content: center; font-size: 16px">▦</span>Отсканировать</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px"><span style="width: 44px; height: 44px; border-radius: 50%; background: #ffffff; color: #30313d; display: flex; align-items: center; justify-content: center; font-size: 20px">→</span>Перевести</div>
+</div>
+</div>
+<div style="margin: 16px; border-radius: 20px; padding: 18px; background: #ffffff; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 20px; font-weight: 600">История</span><span style="font-size: 15px; color: #6a7383">Все ›</span></div>
+<div style="font-size: 15px; font-weight: 600">Сегодня</div>
+<div style="display: flex; justify-content: space-between; font-size: 16px"><span>Пополнение по СБП</span><span style="color: #2e8f49">+100 ₽</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 16px"><span>Возврат</span><span style="color: #2e8f49">+100 ₽</span></div>
+<div style="font-size: 15px; font-weight: 600">Вчера</div>
+<div style="display: flex; justify-content: space-between; font-size: 16px"><span>Покупка</span><span>200 ₽</span></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showPanel }}" hint-placeholder-val="{{ true }}">
+<div style="{{ panelStyle }}">
+
+<sc-if value="{{ showPin }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 20px 20px; min-height: 0">
+<div style="align-self: stretch; height: 44px; display: flex; align-items: center; position: relative">
+<sc-if value="{{ canBack }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ back }}" aria-label="Назад" style="width: 44px; height: 44px; border: none; background: none; color: #30313d; display: flex; align-items: center; justify-content: flex-start; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+</sc-if>
+<sc-if value="{{ showProgress }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 4px">
+<sc-for list="{{ progress }}" as="item" hint-placeholder-count="3"><span style="{{ item.style }}"></span></sc-for>
+</div>
+</sc-if>
+</div>
+<div style="margin-top: 20px; width: 60px; height: 60px; position: relative" aria-hidden="true">
+<div style="position: absolute; left: 14px; top: 0; width: 32px; height: 34px; border: 6px solid #c9b8fd; border-bottom: none; border-radius: 18px 18px 0 0; box-sizing: border-box"></div>
+<div style="position: absolute; left: 4px; top: 24px; width: 52px; height: 36px; border-radius: 10px; background: linear-gradient(180deg, #cdbefa, #ded2fe)"></div>
+<div style="position: absolute; left: 25px; top: 34px; width: 10px; height: 16px; border-radius: 5px; background: #9a77fb"></div>
+</div>
+<h2 style="margin: 18px 0 0; font-size: 26px; line-height: 32px; font-weight: 600; text-align: center">{{ pinTitle }}</h2>
+<p style="{{ pinSubStyle }}">{{ pinSub }}</p>
+<div style="margin-top: 26px; display: flex; gap: 10px">
+<sc-for list="{{ dots }}" as="item" hint-placeholder-count="4"><span style="{{ item.style }}"></span></sc-for>
+</div>
+<div style="flex: 1"></div>
+<sc-if value="{{ showDeskBio }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ bioTap }}" style="margin-bottom: 18px; height: 48px; padding: 0 20px; border-radius: 14px; border: none; background: #f3effe; color: #5f43b8; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px">
+<sc-if value="{{ faceIcon }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1"/><path d="M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></sc-if>
+<sc-if value="{{ fingerIcon }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5a8 8 0 0 1 11 0"/><path d="M5 12a7 7 0 0 1 14 0v2"/><path d="M8.5 19a11 11 0 0 1-.5-5v-2a4 4 0 0 1 8 0v2.5"/><path d="M12 12v2.5a9 9 0 0 0 1.5 5"/><path d="M15.8 18a12 12 0 0 1-.3 2"/></svg></sc-if>
+{{ deskBioLabel }}</button>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px">
+<sc-for list="{{ keys }}" as="item" hint-placeholder-count="12">
+<sc-if value="{{ item.isDigit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ item.press }}" style="{{ keyStyle }}">{{ item.label }}</button></sc-if>
+<sc-if value="{{ item.isBio }}" hint-placeholder-val="{{ false }}"><button onClick="{{ bioTap }}" aria-label="{{ bioKeyLabel }}" style="{{ keyStyle }}">
+<sc-if value="{{ faceIcon }}" hint-placeholder-val="{{ true }}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8567d7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1"/><path d="M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></sc-if>
+<sc-if value="{{ fingerIcon }}" hint-placeholder-val="{{ false }}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8567d7" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5a8 8 0 0 1 11 0"/><path d="M5 12a7 7 0 0 1 14 0v2"/><path d="M8.5 19a11 11 0 0 1-.5-5v-2a4 4 0 0 1 8 0v2.5"/><path d="M12 12v2.5a9 9 0 0 0 1.5 5"/><path d="M15.8 18a12 12 0 0 1-.3 2"/></svg></sc-if>
+</button></sc-if>
+<sc-if value="{{ item.isEmpty }}" hint-placeholder-val="{{ false }}"><span style="{{ keyStyle }}"></span></sc-if>
+<sc-if value="{{ item.isDel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ del }}" aria-label="Стереть" style="{{ keyStyle }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8l-6-7z"/><path d="M11 9l6 6M17 9l-6 6"/></svg></button></sc-if>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showOffer }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 20px 28px">
+<div style="align-self: stretch; height: 44px; display: flex; align-items: center; position: relative">
+<button onClick="{{ back }}" aria-label="Назад" style="width: 44px; height: 44px; border: none; background: none; color: #30313d; display: flex; align-items: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div style="position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 4px">
+<sc-for list="{{ progress }}" as="item" hint-placeholder-count="3"><span style="{{ item.style }}"></span></sc-for>
+</div>
+</div>
+<div style="margin-top: 60px; width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(180deg, #f3effe, #e6dcfe); color: #7a55f0; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{ faceIcon }}" hint-placeholder-val="{{ true }}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1"/><path d="M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></sc-if>
+<sc-if value="{{ fingerIcon }}" hint-placeholder-val="{{ false }}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5a8 8 0 0 1 11 0"/><path d="M5 12a7 7 0 0 1 14 0v2"/><path d="M8.5 19a11 11 0 0 1-.5-5v-2a4 4 0 0 1 8 0v2.5"/><path d="M12 12v2.5a9 9 0 0 0 1.5 5"/><path d="M15.8 18a12 12 0 0 1-.3 2"/></svg></sc-if>
+</div>
+<h2 style="margin: 24px 0 0; font-size: 26px; line-height: 32px; font-weight: 600; text-align: center">{{ offerTitle }}</h2>
+<p style="margin: 10px 0 0; max-width: 330px; font-size: 15px; line-height: 21px; color: #6a7383; text-align: center">{{ offerBody }}</p>
+<div style="flex: 1"></div>
+<button onClick="{{ offerEnable }}" style="align-self: stretch; height: 56px; border-radius: 16px; border: none; background: #30313d; color: #ffffff; font-size: 17px; font-weight: 600">{{ enableLabel }}</button>
+<button onClick="{{ offerSkip }}" style="margin-top: 8px; align-self: stretch; height: 52px; border: none; background: none; color: #30313d; font-size: 17px; font-weight: 500">Не сейчас</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ showProfile }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 0 16px 24px; background: #f2f2f7; min-height: 0">
+<div style="height: 44px; display: flex; align-items: center; gap: 4px">
+<button onClick="{{ back }}" aria-label="Назад" style="width: 36px; height: 44px; border: none; background: none; color: #30313d; display: flex; align-items: center; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<span style="font-size: 20px; font-weight: 600">Профиль</span>
+</div>
+<div style="border-radius: 20px; background: #ffffff; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="width: 52px; height: 52px; border-radius: 50%; background: #e3dafd; color: #5f43b8; display: flex; align-items: center; justify-content: center; font-weight: 600">ИИ</span>
+<div style="font-size: 22px; font-weight: 600">Иванов Иван И.</div>
+<div style="font-size: 14px; color: #6a7383; margin-top: -6px">+7 999 999 99 99</div>
+</div>
+<div style="border-radius: 20px; background: #ffffff; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 18px; font-weight: 600">Максимальный</div>
+<div style="font-size: 13px; color: #6a7383">Уровень кошелька</div>
+<div style="margin-top: 8px; font-size: 14px; color: #7a55e0">Подробнее о лимитах ›</div>
+</div>
+<div style="border-radius: 20px; background: #ffffff; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 16px; font-weight: 600">Безопасность</div>
+<sc-if value="{{ bio }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ toggleEnabled }}" role="switch" aria-checked="{{ enabled }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; border: none; background: none; padding: 0; text-align: left; color: #30313d">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px">{{ rowTitle }}</span><span style="font-size: 12px; color: #6a7383">{{ rowSub }}</span></span>
+<span style="{{ rowTrack }}"><span style="{{ rowKnob }}"></span></span>
+</button>
+</sc-if>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span>Изменить ПИН-код</span><span style="color: #9aa1ae">›</span></div>
+</div>
+<div style="flex: 1"></div>
+<button onClick="{{ logout }}" style="align-self: center; height: 44px; padding: 0 20px; border: none; background: none; color: #e0442f; font-size: 16px; font-weight: 600">Выйти</button>
+<div style="align-self: center; font-size: 14px; color: #e0442f">Закрыть кошелёк</div>
+</div>
+</sc-if>
+
+</div>
+</sc-if>
+
+<sc-if value="{{ showSheet }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(30, 30, 45, .45)"></div>
+<div style="{{ sheetStyle }}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div style="width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(180deg, #f3effe, #e6dcfe); color: #7a55f0; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{ faceIcon }}" hint-placeholder-val="{{ true }}"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1"/><path d="M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></sc-if>
+<sc-if value="{{ fingerIcon }}" hint-placeholder-val="{{ false }}"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5a8 8 0 0 1 11 0"/><path d="M5 12a7 7 0 0 1 14 0v2"/><path d="M8.5 19a11 11 0 0 1-.5-5v-2a4 4 0 0 1 8 0v2.5"/><path d="M12 12v2.5a9 9 0 0 0 1.5 5"/><path d="M15.8 18a12 12 0 0 1-.3 2"/></svg></sc-if>
+</div>
+<button onClick="{{ offerSkip }}" aria-label="Закрыть" style="width: 44px; height: 44px; border: none; background: none; color: #30313d; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div style="font-size: 22px; font-weight: 600; line-height: 28px">{{ sheetTitle }}</div>
+<div style="font-size: 15px; line-height: 21px; color: #6a7383">Подключите, чтобы не набирать код при каждом входе</div>
+<div style="margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button onClick="{{ offerSkip }}" style="height: 56px; border-radius: 16px; border: none; background: #f2f2f7; color: #30313d; font-size: 16px; font-weight: 600">Не сейчас</button>
+<button onClick="{{ offerEnable }}" style="height: 56px; border-radius: 16px; border: none; background: #30313d; color: #ffffff; font-size: 16px; font-weight: 600">Подключить</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSysIos }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, .4)"></div>
+<div style="position: absolute; left: 8px; right: 8px; bottom: 8px; border-radius: 34px; background: #f9f9fb; padding: 24px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<span style="width: 48px; height: 48px; border-radius: 12px; background: #e9e9ee; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M11 11l9 9M16 16l2-2M18 18l2-2"/></svg></span>
+<div style="font-size: 18px; font-weight: 600; color: #1c1c1e">Сохранить ключ входа для «pay.com»?</div>
+<div style="font-size: 13px; line-height: 18px; color: #3c3c43">Ключ входа сохранится в Связке ключей iCloud и будет доступен на ваших устройствах Apple. Вход подтверждается через Face ID.</div>
+<button onClick="{{ sysContinue }}" style="margin-top: 6px; align-self: stretch; height: 50px; border-radius: 14px; border: none; background: #007aff; color: #ffffff; font-size: 17px; font-weight: 600">Продолжить</button>
+<button onClick="{{ sysCancel }}" style="height: 44px; border: none; background: none; color: #007aff; font-size: 16px">Другие варианты</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSysAndroid }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, .4)"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; background: #ffffff; padding: 26px 24px 30px; display: flex; flex-direction: column; gap: 12px; font-family: Roboto, system-ui, sans-serif">
+<div style="font-size: 13px; color: #444746">Google Менеджер паролей</div>
+<div style="font-size: 22px; line-height: 28px; color: #1f1f1f">Создать ключ доступа для pay.com?</div>
+<div style="font-size: 14px; line-height: 20px; color: #444746">Ключ сохранится в аккаунте Google. Для входа понадобится отпечаток пальца или блокировка экрана.</div>
+<div style="margin-top: 10px; display: flex; justify-content: flex-end; gap: 8px">
+<button onClick="{{ sysCancel }}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #c4c7c5; background: #ffffff; color: #0b57d0; font-size: 14px; font-weight: 500">Отмена</button>
+<button onClick="{{ sysContinue }}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: none; background: #0b57d0; color: #ffffff; font-size: 14px; font-weight: 500">Продолжить</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showDeskDialog }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, .3)"></div>
+<div style="{{ deskDialogStyle }}">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="{{ deskIconStyle }}">
+<sc-if value="{{ faceIcon }}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1"/><path d="M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></sc-if>
+<sc-if value="{{ fingerIcon }}" hint-placeholder-val="{{ true }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5a8 8 0 0 1 11 0"/><path d="M5 12a7 7 0 0 1 14 0v2"/><path d="M8.5 19a11 11 0 0 1-.5-5v-2a4 4 0 0 1 8 0v2.5"/><path d="M12 12v2.5a9 9 0 0 0 1.5 5"/><path d="M15.8 18a12 12 0 0 1-.3 2"/></svg></sc-if>
+</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; opacity: .75">{{ deskDialogApp }}</div>
+<div style="font-size: 16px; font-weight: 600">{{ deskDialogTitle }}</div>
+</div>
+</div>
+<div style="font-size: 14px; line-height: 20px; opacity: .85">{{ deskDialogBody }}</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px">
+<button onClick="{{ deskCancel }}" style="{{ deskBtnStyle }}">Отменить</button>
+<sc-if value="{{ deskNeedsConfirm }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ sysContinue }}" style="{{ deskBtnMainStyle }}">{{ deskConfirmLabel }}</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showHudIos }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, .35)"></div>
+<div style="position: absolute; left: 50%; top: 300px; transform: translateX(-50%); width: 160px; height: 160px; border-radius: 36px; background: #0c0c0e; display: flex; align-items: center; justify-content: center; color: #4cd964">
+<sc-if value="{{ hudScan }}" hint-placeholder-val="{{ true }}"><svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Сканирование Face ID"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1"/><path d="M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></sc-if>
+<sc-if value="{{ hudOk }}" hint-placeholder-val="{{ false }}"><svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Готово"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ showHudAndroid }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, .4)"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; background: #ffffff; padding: 28px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: Roboto, system-ui, sans-serif">
+<div style="font-size: 22px; color: #1f1f1f">Вход в кошелёк Метод</div>
+<div style="font-size: 14px; color: #444746">{{ androidHudText }}</div>
+<span style="{{ androidHudIcon }}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5a8 8 0 0 1 11 0"/><path d="M5 12a7 7 0 0 1 14 0v2"/><path d="M8.5 19a11 11 0 0 1-.5-5v-2a4 4 0 0 1 8 0v2.5"/><path d="M12 12v2.5a9 9 0 0 0 1.5 5"/><path d="M15.8 18a12 12 0 0 1-.3 2"/></svg></span>
+<button onClick="{{ deskCancel }}" style="align-self: flex-start; height: 44px; padding: 0 12px; border: none; background: none; color: #0b57d0; font-size: 14px; font-weight: 500">Использовать ПИН-код</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="{{ toastStyle }}">{{ toast }}</div>
+</sc-if>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { platform: 'ios', bio: true, outcome: 'ok', variant: 'screen', screen: 'pin1', pin: '', enabled: false, from: 'onb', lockMsg: '', overlay: '', hud: 'scan', toast: '', sheet: false };
+    this.timers = [];
+  }
+  componentWillUnmount() { this.clear(); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+  reset(extra) {
+    this.clear();
+    this.setState(Object.assign({ pin: '', overlay: '', sheet: false, lockMsg: '', toast: '', hud: 'scan' }, extra));
+  }
+  showToast(t) {
+    this.setState({ toast: t });
+    this.later(() => this.setState({ toast: '' }), 2600);
+  }
+  enterMain(t) {
+    this.setState({ screen: 'main', pin: '', sheet: false, overlay: '', lockMsg: '' });
+    if (t) this.showToast(t);
+  }
+  names() {
+    const p = this.state.platform;
+    const desk = p === 'mac' || p === 'win';
+    const N = {
+      ios: { short: 'Face ID', po: 'по Face ID', title: 'Входите по Face ID', body: 'Кошелёк будет открываться по взгляду — без ввода ПИН-кода. Выключить можно в профиле', enable: 'Включить Face ID', sheet: 'Face ID вместо кода' },
+      android: { short: 'отпечатку', po: 'по отпечатку', title: 'Входите по отпечатку', body: 'Кошелёк будет открываться по отпечатку пальца — без ввода ПИН-кода. Выключить можно в профиле', enable: 'Включить вход по отпечатку', sheet: 'Отпечаток вместо кода' },
+      mac: { short: 'Touch ID', po: 'по Touch ID', title: 'Входите по Touch ID', body: 'Кошелёк будет открываться касанием Touch ID — без ввода ПИН-кода. Выключить можно в профиле', enable: 'Включить Touch ID', sheet: 'Touch ID вместо кода' },
+      win: { short: 'Windows Hello', po: 'через Windows Hello', title: 'Входите через Windows Hello', body: 'Кошелёк будет открываться через Windows Hello — без ввода ПИН-кода. Выключить можно в профиле', enable: 'Включить Windows Hello', sheet: 'Windows Hello вместо кода' }
+    };
+    return Object.assign({ desk: desk }, N[p]);
+  }
+  complete() {
+    const s = this.state;
+    if (s.screen === 'pin1') return this.setState({ screen: 'pin2', pin: '' });
+    if (s.screen === 'pin2') {
+      if (!s.bio) return this.enterMain('');
+      if (s.variant === 'sheet') return this.setState({ sheet: true });
+      return this.setState({ screen: 'offer', pin: '' });
+    }
+    if ((s.screen === 'lock' || s.screen === 'confirm') && s.pin !== '0000') return this.setState({ pin: '', lockMsg: 'wrong' });
+    if (s.screen === 'lock') return this.enterMain('');
+    if (s.screen === 'confirm') return this.setState({ overlay: 'sys', from: 'profile' });
+  }
+  press(d) {
+    const s = this.state;
+    if (s.pin.length >= 4 || s.overlay || s.sheet) return;
+    const pin = s.pin + d;
+    this.setState({ pin: pin, lockMsg: (s.screen === 'lock' && s.lockMsg !== 'wrong') ? s.lockMsg : '' });
+    if (pin.length === 4) this.later(() => this.complete(), 280);
+  }
+  renderVals() {
+    const s = this.state;
+    const n = this.names();
+    const isDesk = n.desk;
+    const p = s.platform;
+    const pick = (cur, val) => cur === val
+      ? 'height: 40px; border-radius: 10px; border: 1px solid #30313d; background: #30313d; color: #ffffff; font-size: 13px; font-weight: 600; padding: 0 6px'
+      : 'height: 40px; border-radius: 10px; border: 1px solid #dcdce3; background: #ffffff; color: #30313d; font-size: 13px; font-weight: 500; padding: 0 6px';
+    const track = (on) => 'flex-shrink: 0; width: 46px; height: 28px; border-radius: 14px; position: relative; transition: background .2s; background: ' + (on ? '#30313d' : '#d5d7de');
+    const knob = (on) => 'position: absolute; top: 3px; left: ' + (on ? '21px' : '3px') + '; width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s';
+    const pinScreens = ['pin1', 'pin2', 'lock', 'confirm'];
+    const showPin = pinScreens.indexOf(s.screen) >= 0;
+    const bioOn = s.bio && s.enabled;
+    const step = { pin1: 0, pin2: 1, offer: 2 }[s.screen];
+    const titles = { pin1: 'Придумайте ПИН-код', pin2: 'Повторите ПИН-код', lock: 'Введите ПИН-код', confirm: 'Введите ПИН-код' };
+    let sub = '';
+    let err = false;
+    if (s.screen === 'pin1') sub = 'Он нужен для входа в кошелёк. Не используйте 1111, 1234 и даты';
+    if (s.screen === 'pin2') sub = 'Чтобы убедиться, что не ошиблись';
+    if (s.screen === 'confirm') sub = 'Чтобы включить вход ' + n.po;
+    if (s.screen === 'lock') {
+      if (s.lockMsg === 'fail') { sub = 'Не удалось войти ' + n.po + '. Введите ПИН-код или попробуйте ещё раз'; err = true; }
+      else if (s.lockMsg === 'reset') sub = 'Вход ' + n.po + ' сброшен на этом устройстве. После входа его можно включить снова';
+      else if (bioOn) sub = isDesk ? 'Наберите код или войдите ' + n.po : 'Или войдите ' + n.po;
+      else sub = 'Чтобы открыть кошелёк';
+    }
+    if (s.lockMsg === 'wrong') { sub = 'Неверный ПИН-код. Попробуйте ещё раз'; err = true; }
+    const keySize = isDesk ? 'width: 64px; height: 44px; font-size: 22px' : 'width: 72px; height: 54px; font-size: 28px';
+    const keys = [];
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach((d) => keys.push({ label: d, isDigit: true, press: () => this.press(d) }));
+    const bioKey = s.screen === 'lock' && bioOn && !isDesk;
+    keys.push({ label: '', isBio: bioKey, isEmpty: !bioKey });
+    keys.push({ label: '0', isDigit: true, press: () => this.press('0') });
+    keys.push({ label: '', isDel: true });
+    const showPanel = s.screen !== 'main';
+    const screenLabels = { pin1: 'Создание ПИН-кода', pin2: 'Повтор ПИН-кода', offer: 'Предложение включить ' + n.short, main: 'Главная', lock: 'Вход: ПИН + ' + n.short, confirm: 'Подтверждение ПИН-кодом', profile: 'Профиль → Безопасность' };
+    let label = screenLabels[s.screen];
+    if (s.sheet) label = 'Шторка: ' + n.sheet;
+    if (s.overlay === 'sys') label = 'Системное окно: сохранить ключ';
+    if (s.overlay === 'auth') label = 'Системная проверка ' + n.short;
+    const deskDialog = isDesk && (s.overlay === 'sys' || s.overlay === 'auth');
+    const isWin = p === 'win';
+    return {
+      platforms: [['ios', 'iPhone'], ['android', 'Android'], ['mac', 'Mac'], ['win', 'Windows']].map((x) => ({ label: x[1], style: pick(p, x[0]), pick: () => this.reset({ platform: x[0] }) })),
+      variants: [['screen', 'Экран'], ['sheet', 'Шторка']].map((x) => ({ label: x[1], style: pick(s.variant, x[0]), pick: () => this.setState({ variant: x[0] }) })),
+      outcomes: [['ok', 'Успех'], ['fail', 'Не узнал'], ['reset', 'Ключ удалён']].map((x) => ({ label: x[1], style: pick(s.outcome, x[0]), pick: () => this.setState({ outcome: x[0] }) })),
+      bioTrack: track(s.bio), bioKnob: knob(s.bio),
+      toggleBio: () => this.setState({ bio: !s.bio, enabled: s.bio ? false : s.enabled }),
+      startOnb: () => this.reset({ screen: 'pin1', enabled: false }),
+      startLock: () => this.reset({ screen: 'lock', enabled: s.bio }),
+      startProfile: () => this.reset({ screen: 'profile' }),
+      screenLabel: label,
+      enabledLabel: s.bio ? (s.enabled ? 'включена' : 'выключена') : 'недоступна',
+      deviceStyle: isDesk
+        ? 'position: relative; width: 880px; height: 640px; border-radius: 14px; background: #ffffff; overflow: hidden; box-shadow: 0 30px 60px rgba(20,20,40,.18); border: 1px solid #cfcfd8'
+        : 'position: relative; width: 390px; height: 844px; border-radius: 54px; border: 10px solid #141416; background: #ffffff; overflow: hidden; box-shadow: 0 30px 60px rgba(20,20,40,.18)',
+      isDesktop: isDesk,
+      showPhoneMain: !isDesk && s.screen === 'main',
+      showPanel: showPanel,
+      panelStyle: isDesk
+        ? 'position: absolute; top: 40px; right: 0; bottom: 0; width: 380px; padding-top: 12px; box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,.12)'
+        : 'position: absolute; inset: 0; padding-top: 54px; box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column',
+      showPin: showPin, showOffer: s.screen === 'offer', showProfile: s.screen === 'profile',
+      canBack: s.screen === 'pin2' || s.screen === 'confirm',
+      back: () => {
+        const b = { pin2: 'pin1', offer: 'pin2', confirm: 'profile', profile: 'main' }[s.screen];
+        if (b) this.setState({ screen: b, pin: '', lockMsg: '' });
+      },
+      showProgress: step !== undefined,
+      progress: [0, 1, 2].map((i) => ({ style: 'width: 48px; height: 3px; border-radius: 2px; background: ' + (i <= (step || 0) ? '#30313d' : '#e4e5ea') })),
+      pinTitle: titles[s.screen] || '',
+      pinSub: sub,
+      pinSubStyle: 'margin: 8px 0 0; max-width: 320px; min-height: 40px; font-size: 14px; line-height: 20px; text-align: center; color: ' + (err ? '#d01c1c' : '#6a7383'),
+      dots: [0, 1, 2, 3].map((i) => {
+        const filled = i < s.pin.length;
+        const cur = i === s.pin.length;
+        return { style: 'width: 44px; height: 48px; border-radius: 12px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: ' + (filled ? '#30313d' : '#f2f2f7') + '; border: ' + (cur ? '2px solid #9a77fb' : '2px solid transparent') + (filled ? '; transform: scale(.42); border-radius: 50%' : '') + '; transition: transform .15s' };
+      }),
+      keys: keys,
+      keyStyle: keySize + '; border: none; border-radius: 14px; background: transparent; color: #30313d; display: flex; align-items: center; justify-content: center; font-family: inherit',
+      del: () => this.setState({ pin: s.pin.slice(0, -1) }),
+      faceIcon: p === 'ios' || p === 'win',
+      fingerIcon: p === 'android' || p === 'mac',
+      bioKeyLabel: 'Войти ' + n.po,
+      showDeskBio: s.screen === 'lock' && bioOn && isDesk,
+      deskBioLabel: 'Войти ' + n.po,
+      bioTap: () => {
+        if (s.overlay) return;
+        if (s.outcome === 'reset') return this.setState({ lockMsg: 'reset', enabled: false, pin: '' });
+        this.setState({ overlay: 'auth', hud: 'scan', lockMsg: '' });
+        this.later(() => {
+          if (this.state.outcome === 'ok') {
+            this.setState({ hud: 'ok' });
+            this.later(() => this.enterMain(''), 700);
+          } else {
+            this.setState({ overlay: '', lockMsg: 'fail' });
+          }
+        }, 1400);
+      },
+      offerTitle: n.title, offerBody: n.body, enableLabel: n.enable, sheetTitle: n.sheet,
+      offerEnable: () => this.setState({ overlay: 'sys', from: 'onb' }),
+      offerSkip: () => this.enterMain(''),
+      showSheet: s.sheet && !s.overlay,
+      sheetStyle: isDesk
+        ? 'position: absolute; right: 24px; bottom: 24px; width: 340px; border-radius: 22px; background: #ffffff; padding: 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 20px 40px rgba(0,0,0,.2)'
+        : 'position: absolute; left: 0; right: 0; bottom: 0; border-radius: 30px 30px 0 0; background: #ffffff; padding: 20px 20px 34px; display: flex; flex-direction: column; gap: 8px',
+      bio: s.bio, enabled: s.enabled,
+      rowTitle: 'Вход ' + n.po,
+      rowSub: 'Вместо ПИН-кода на этом ' + (isDesk ? 'компьютере' : 'устройстве'),
+      rowTrack: track(s.enabled), rowKnob: knob(s.enabled),
+      toggleEnabled: () => {
+        if (s.enabled) { this.setState({ enabled: false }); this.showToast('Вход ' + n.po + ' выключен'); }
+        else this.setState({ screen: 'confirm', pin: '' });
+      },
+      logout: () => this.reset({ screen: 'lock' }),
+      openProfile: () => this.setState({ screen: 'profile', toast: '' }),
+      showSysIos: s.overlay === 'sys' && p === 'ios',
+      showSysAndroid: s.overlay === 'sys' && p === 'android',
+      sysContinue: () => {
+        this.clear();
+        if (s.from === 'profile') { this.setState({ enabled: true, overlay: '', screen: 'profile', pin: '' }); this.showToast('Вход ' + n.po + ' включён'); }
+        else { this.setState({ enabled: true }); this.enterMain('Вход ' + n.po + ' включён'); }
+      },
+      sysCancel: () => {
+        if (s.from === 'profile') this.setState({ overlay: '', screen: 'profile', pin: '' });
+        else this.setState({ overlay: '' });
+      },
+      deskCancel: () => {
+        this.clear();
+        if (s.overlay === 'sys' && s.from === 'profile') this.setState({ overlay: '', screen: 'profile', pin: '' });
+        else this.setState({ overlay: '' });
+      },
+      showDeskDialog: deskDialog,
+      deskNeedsConfirm: s.overlay === 'sys',
+      deskDialogStyle: isWin
+        ? 'position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 400px; background: #202020; color: #ffffff; padding: 22px; display: flex; flex-direction: column; gap: 16px; border: 1px solid #3a3a3a; box-shadow: 0 20px 50px rgba(0,0,0,.4); font-family: "Segoe UI", system-ui, sans-serif'
+        : 'position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 360px; border-radius: 16px; background: rgba(246,246,248,.98); color: #1c1c1e; padding: 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.3); font-family: -apple-system, system-ui, sans-serif',
+      deskIconStyle: 'width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; ' + (isWin ? 'background: #2b2b2b; color: #60cdff' : 'background: #ffe1e4; color: #ff2d55'),
+      deskDialogApp: isWin ? 'Безопасность Windows' : 'Safari',
+      deskDialogTitle: s.overlay === 'sys' ? (isWin ? 'Сохранить ключ доступа для pay.com' : 'Сохранить ключ входа для pay.com?') : (isWin ? 'Подтвердите, что это вы' : 'Вход на pay.com'),
+      deskDialogBody: s.overlay === 'auth'
+        ? (s.hud === 'ok' ? 'Готово' : (isWin ? 'Посмотрите в камеру' : 'Коснитесь Touch ID, чтобы продолжить.'))
+        : (isWin ? 'Подтвердите через Windows Hello: по лицу, отпечатку или ПИН-коду Windows.' : 'Коснитесь Touch ID, чтобы продолжить. Ключ сохранится в Связке ключей iCloud.'),
+      deskBtnStyle: isWin ? 'height: 36px; padding: 0 18px; border: 1px solid #555; background: #2d2d2d; color: #ffffff; font-size: 14px' : 'height: 32px; padding: 0 16px; border-radius: 8px; border: none; background: #e3e3e8; color: #1c1c1e; font-size: 14px',
+      deskBtnMainStyle: isWin ? 'height: 36px; padding: 0 18px; border: none; background: #4cc2ff; color: #000000; font-size: 14px' : 'height: 32px; padding: 0 16px; border-radius: 8px; border: none; background: #007aff; color: #ffffff; font-size: 14px',
+      deskConfirmLabel: isWin ? 'Подтвердить' : 'Коснуться Touch ID',
+      showHudIos: s.overlay === 'auth' && p === 'ios',
+      hudScan: s.hud === 'scan', hudOk: s.hud === 'ok',
+      showHudAndroid: s.overlay === 'auth' && p === 'android',
+      androidHudText: s.hud === 'ok' ? 'Готово' : 'Приложите палец к сканеру',
+      androidHudIcon: 'margin: 14px 0 4px; width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; ' + (s.hud === 'ok' ? 'background: #c4eed0; color: #146c2e' : 'background: #d3e3fd; color: #0b57d0'),
+      hasToast: !!s.toast,
+      toast: s.toast,
+      toastStyle: isDesk
+        ? 'position: absolute; top: 56px; right: 20px; width: 340px; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; background: #d7f3df; color: #1d4d2b; font-size: 14px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,.1)'
+        : 'position: absolute; top: 50px; left: 10px; right: 10px; padding: 14px 16px; border-radius: 14px; background: #d7f3df; color: #1d4d2b; font-size: 14px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,.1)'
+    };
+  }
+}
+</script>
+</body>
+</html>
